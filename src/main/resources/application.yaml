@@ -1,5 +1,6 @@
 # ===================================================================
 # Qaryati - Main Application Configuration
+# Spring Boot 4.1.1
 # ===================================================================
 
 spring:
@@ -40,11 +41,9 @@ spring:
     baseline-on-migrate: true
     validate-on-migrate: true
 
-  # ===== Jackson =====
+  # ===== Jackson (Jackson 3.x - Spring Boot 4.x) =====
   jackson:
     default-property-inclusion: non_null
-    serialization:
-      write-dates-as-timestamps: false
     time-zone: UTC
 
 # ===== Server =====
