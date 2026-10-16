@@ -1,3 +1,8 @@
+# ===================================================================
+# Qaryati - Git Ignore Rules
+# Palestinian Villages Knowledge Platform
+# ===================================================================
+
 # ===== Java / Maven =====
 target/
 !.mvn/wrapper/maven-wrapper.jar
@@ -7,21 +12,47 @@ target/
 *.jar
 *.war
 *.ear
+*.hprof
 
-# ===== IDE =====
+# ===== Maven Wrapper =====
+# Keep wrapper files (needed for mvnw to work), ignore only timing
+.mvn/timing.properties
+
+# ===== IDE - IntelliJ IDEA =====
 .idea/
 *.iml
 *.iws
 *.ipr
-.vscode/
-.settings/
-.project
+
+# ===== IDE - Eclipse / Spring Tool Suite =====
+.apt_generated
 .classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache
+
+# ===== IDE - NetBeans =====
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+# ===== IDE - VS Code =====
+.vscode/
 *.swp
+*.swo
 
 # ===== OS =====
 .DS_Store
 Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
 
 # ===== Environment & Secrets =====
 .env
@@ -30,20 +61,47 @@ Thumbs.db
 *.env
 application-local.yml
 application-local.properties
+application-*.secret.yml
+application-secret.yml
 secrets/
 *.pem
 *.key
 *.p12
 *.jks
+*.keystore
+*.p8
+*.mobileprovision
 
 # ===== Logs =====
 logs/
 *.log
+*.log.*
 
 # ===== Docker =====
 docker-compose.override.yml
 data/
+.volumes/
 
 # ===== Testing =====
 /load-tests/results/
-*.hprof
+/coverage/
+/target/site/
+
+# ===== Compiled / Build Artifacts =====
+*.o
+*.so
+*.dll
+*.exe
+
+# ===== Package Managers / Node (if added later) =====
+node_modules/
+package-lock.json
+yarn.lock
+
+# ===== Misc =====
+*.tmp
+*.bak
+*.orig
+*.rej
+*.cache
+.cache/
