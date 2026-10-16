@@ -1,3 +1,87 @@
+# ===================================================================
+# Qaryati - Main Application Configuration
+# ===================================================================
+
 spring:
   application:
     name: qaryati
+
+  # ===== Database =====
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/qaryati}
+    username: ${DB_USER:qaryati}
+    password: ${DB_PASSWORD:qaryati}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      pool-name: QaryatiHikariPool
+
+  # ===== JPA / Hibernate =====
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+          batch_size: 20
+        order_inserts: true
+        order_updates: true
+
+  # ===== Flyway =====
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: true
+    validate-on-migrate: true
+
+  # ===== Jackson =====
+  jackson:
+    default-property-inclusion: non_null
+    serialization:
+      write-dates-as-timestamps: false
+    time-zone: UTC
+
+# ===== Server =====
+server:
+  port: ${SERVER_PORT:8080}
+  error:
+    include-message: always
+    include-binding-errors: always
+    include-stacktrace: never
+    include-exception: false
+
+# ===== Actuator =====
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: when_authorized
+  info:
+    env:
+      enabled: true
+
+# ===== Logging =====
+logging:
+  level:
+    root: INFO
+    ps.qaryati: DEBUG
+    org.springframework.web: INFO
+    org.hibernate.SQL: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%X{correlationId:-}] %logger{36} - %msg%n"
+
+# ===== Application Info =====
+info:
+  app:
+    name: Qaryati
+    description: Palestinian Villages Knowledge Platform
+    version: 0.0.1-SNAPSHOT
