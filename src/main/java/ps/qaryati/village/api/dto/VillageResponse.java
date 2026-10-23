@@ -5,9 +5,6 @@ import ps.qaryati.village.domain.VillageStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/**
- * Public representation of a Village for API responses.
- */
 public record VillageResponse(
         Long id,
         String currentNameAr,
@@ -19,6 +16,7 @@ public record VillageResponse(
         Integer elevationM,
         BigDecimal areaKm2,
         VillageStatus status,
+        Long version,
         Instant createdAt,
         Instant updatedAt
 ) {

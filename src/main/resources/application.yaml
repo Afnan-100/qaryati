@@ -72,12 +72,15 @@ management:
       enabled: true
 
 # ===== Logging =====
+# ===== Logging =====
 logging:
   level:
     root: INFO
     ps.qaryati: DEBUG
-    org.springframework.web: INFO
-    org.hibernate.SQL: INFO
+    org.springframework.web: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.orm.jdbc.bind: TRACE
+    org.springframework.transaction: DEBUG
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level [%X{correlationId:-}] %logger{36} - %msg%n"
 

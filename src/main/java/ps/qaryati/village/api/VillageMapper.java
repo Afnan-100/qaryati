@@ -1,9 +1,8 @@
 package ps.qaryati.village.api;
 
-import org.mapstruct.Mapper;
-import org.mapstruct.Mapping;
-import org.mapstruct.ReportingPolicy;
+import org.mapstruct.*;
 import ps.qaryati.village.api.dto.CreateVillageRequest;
+import ps.qaryati.village.api.dto.UpdateVillageRequest;
 import ps.qaryati.village.api.dto.VillageResponse;
 import ps.qaryati.village.domain.Village;
 
@@ -21,4 +20,14 @@ public interface VillageMapper {
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "names", ignore = true)
     Village toEntity(CreateVillageRequest request);
+
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    @Mapping(target = "updatedAt", ignore = true)
+    @Mapping(target = "createdBy", ignore = true)
+    @Mapping(target = "updatedBy", ignore = true)
+    @Mapping(target = "version", ignore = true)
+    @Mapping(target = "names", ignore = true)
+    void updateEntity(UpdateVillageRequest request, @MappingTarget Village village);
 }

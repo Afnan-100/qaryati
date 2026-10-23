@@ -6,11 +6,10 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import ps.qaryati.village.api.dto.CreateVillageRequest;
-import ps.qaryati.village.api.dto.VillageFilter;
-import ps.qaryati.village.api.dto.VillageResponse;
+import ps.qaryati.village.api.dto.*;
 import ps.qaryati.village.application.VillageService;
 import ps.qaryati.village.domain.VillageStatus;
 
@@ -48,6 +47,20 @@ public class VillageController {
         return ResponseEntity
                 .created(URI.create("/api/v1/villages/" + created.id()))
                 .body(created);
+    }
+
+    @PutMapping("/{id}")
+    public VillageResponse update(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateVillageRequest request
+    ) {
+        return villageService.update(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(@PathVariable Long id) {
+        villageService.delete(id);
     }
 
     private Pageable buildPageable(int page, int size, String sort) {
