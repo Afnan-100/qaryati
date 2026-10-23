@@ -105,3 +105,4 @@ yarn.lock
 *.rej
 *.cache
 .cache/
+test-village.json
