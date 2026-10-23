@@ -6,12 +6,13 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ps.qaryati.village.api.dto.CreateVillageRequest;
+import ps.qaryati.village.api.dto.VillageFilter;
 import ps.qaryati.village.api.dto.VillageResponse;
 import ps.qaryati.village.application.VillageService;
+import ps.qaryati.village.domain.VillageStatus;
 
 import java.net.URI;
 
@@ -24,12 +25,16 @@ public class VillageController {
 
     @GetMapping
     public Page<VillageResponse> list(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String governorate,
+            @RequestParam(required = false) VillageStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "id,asc") String sort
     ) {
+        VillageFilter filter = new VillageFilter(q, governorate, status);
         Pageable pageable = buildPageable(page, size, sort);
-        return villageService.listAll(pageable);
+        return villageService.list(filter, pageable);
     }
 
     @GetMapping("/{id}")
