@@ -1,0 +1,56 @@
+package ps.qaryati.village.api;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import ps.qaryati.village.api.dto.CreateVillageRequest;
+import ps.qaryati.village.api.dto.VillageResponse;
+import ps.qaryati.village.application.VillageService;
+
+import java.net.URI;
+
+@RestController
+@RequestMapping("/api/v1/villages")
+@RequiredArgsConstructor
+public class VillageController {
+
+    private final VillageService villageService;
+
+    @GetMapping
+    public Page<VillageResponse> list(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(defaultValue = "id,asc") String sort
+    ) {
+        Pageable pageable = buildPageable(page, size, sort);
+        return villageService.listAll(pageable);
+    }
+
+    @GetMapping("/{id}")
+    public VillageResponse getById(@PathVariable Long id) {
+        return villageService.getById(id);
+    }
+
+    @PostMapping
+    public ResponseEntity<VillageResponse> create(@Valid @RequestBody CreateVillageRequest request) {
+        VillageResponse created = villageService.create(request);
+        return ResponseEntity
+                .created(URI.create("/api/v1/villages/" + created.id()))
+                .body(created);
+    }
+
+    private Pageable buildPageable(int page, int size, String sort) {
+        String[] parts = sort.split(",");
+        String field = parts[0];
+        Sort.Direction direction = parts.length > 1 && parts[1].equalsIgnoreCase("desc")
+                ? Sort.Direction.DESC
+                : Sort.Direction.ASC;
+        return PageRequest.of(page, Math.min(size, 100), Sort.by(direction, field));
+    }
+}

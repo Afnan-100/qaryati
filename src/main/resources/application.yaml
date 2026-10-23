@@ -2,11 +2,14 @@
 # Qaryati - Main Application Configuration
 # Spring Boot 4.1.1
 # ===================================================================
-
 spring:
   application:
     name: qaryati
-
+  
+  security:                 
+    user:
+      name: admin
+      password: admin123
   # ===== Database =====
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/qaryati}
