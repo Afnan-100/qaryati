@@ -5,6 +5,9 @@ import ps.qaryati.village.api.dto.CreateVillageRequest;
 import ps.qaryati.village.api.dto.UpdateVillageRequest;
 import ps.qaryati.village.api.dto.VillageResponse;
 import ps.qaryati.village.domain.Village;
+import ps.qaryati.village.api.dto.VillageNameResponse;
+import ps.qaryati.village.api.dto.CreateVillageNameRequest;
+import ps.qaryati.village.domain.VillageName;
 
 @Mapper(componentModel = "spring", unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface VillageMapper {
@@ -30,4 +33,10 @@ public interface VillageMapper {
     @Mapping(target = "version", ignore = true)
     @Mapping(target = "names", ignore = true)
     void updateEntity(UpdateVillageRequest request, @MappingTarget Village village);
+        VillageNameResponse toResponse(VillageName villageName);
+
+    @Mapping(target = "id", ignore = true)
+    @Mapping(target = "village", ignore = true)
+    @Mapping(target = "createdAt", ignore = true)
+    VillageName toEntity(CreateVillageNameRequest request);
 }

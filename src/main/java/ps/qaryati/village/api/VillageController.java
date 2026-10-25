@@ -12,6 +12,9 @@ import org.springframework.web.bind.annotation.*;
 import ps.qaryati.village.api.dto.*;
 import ps.qaryati.village.application.VillageService;
 import ps.qaryati.village.domain.VillageStatus;
+import ps.qaryati.village.api.dto.CreateVillageNameRequest;
+import ps.qaryati.village.api.dto.VillageNameResponse;
+import java.util.List;
 
 import java.net.URI;
 
@@ -61,6 +64,32 @@ public class VillageController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         villageService.delete(id);
+    }
+        // ===== Village Names =====
+
+    @GetMapping("/{id}/names")
+    public List<VillageNameResponse> listNames(@PathVariable Long id) {
+        return villageService.listNames(id);
+    }
+
+    @PostMapping("/{id}/names")
+    public ResponseEntity<VillageNameResponse> addName(
+            @PathVariable Long id,
+            @Valid @RequestBody CreateVillageNameRequest request
+    ) {
+        VillageNameResponse created = villageService.addName(id, request);
+        return ResponseEntity
+                .created(URI.create("/api/v1/villages/" + id + "/names/" + created.id()))
+                .body(created);
+    }
+
+    @DeleteMapping("/{id}/names/{nameId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeName(
+            @PathVariable Long id,
+            @PathVariable Long nameId
+    ) {
+        villageService.removeName(id, nameId);
     }
 
     private Pageable buildPageable(int page, int size, String sort) {

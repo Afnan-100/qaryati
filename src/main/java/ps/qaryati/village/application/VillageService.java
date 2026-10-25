@@ -16,6 +16,10 @@ import ps.qaryati.village.api.dto.VillageResponse;
 import ps.qaryati.village.domain.Village;
 import ps.qaryati.village.repository.VillageRepository;
 import ps.qaryati.village.repository.VillageSpecifications;
+import ps.qaryati.village.api.dto.CreateVillageNameRequest;
+import ps.qaryati.village.api.dto.VillageNameResponse;
+import ps.qaryati.village.domain.VillageName;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -63,5 +67,34 @@ public class VillageService {
     private Village findByIdOrThrow(Long id) {
         return villageRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Village", id));
+    }
+        // ===== Village Names =====
+
+    public List<VillageNameResponse> listNames(Long villageId) {
+        Village village = findByIdOrThrow(villageId);
+        return village.getNames().stream()
+                .map(villageMapper::toResponse)
+                .toList();
+    }
+
+    @Transactional
+    public VillageNameResponse addName(Long villageId, CreateVillageNameRequest request) {
+        Village village = findByIdOrThrow(villageId);
+        VillageName name = villageMapper.toEntity(request);
+        village.addName(name);
+        villageRepository.saveAndFlush(village);
+     return villageMapper.toResponse(name);
+   
+    }
+
+    @Transactional
+    public void removeName(Long villageId, Long nameId) {
+        Village village = findByIdOrThrow(villageId);
+        VillageName name = village.getNames().stream()
+                .filter(n -> n.getId().equals(nameId))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("VillageName", nameId));
+        village.removeName(name);
+        villageRepository.save(village);
     }
 }
