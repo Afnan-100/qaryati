@@ -107,3 +107,8 @@ yarn.lock
 .cache/
 test-village.json
 test-village.json
+# Test JSON files (temporary)
+add-*.json
+update-*.json
+create-*.json
+test-*.json
