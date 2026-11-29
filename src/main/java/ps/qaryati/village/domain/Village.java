@@ -33,6 +33,8 @@ public class Village {
     @Column(name = "name_origin", columnDefinition = "TEXT")
     private String nameOrigin;
 
+    @Column(length = 150)
+    private String municipality;
     @Column(name = "governorate", length = 100)
     private String governorate;
 

@@ -12,6 +12,7 @@ CREATE TABLE village (
     current_name_ar     VARCHAR(255) NOT NULL,
     current_name_en     VARCHAR(255),
     name_origin         TEXT,
+    municipality        VARCHAR(200),
     governorate         VARCHAR(100),
     latitude            DECIMAL(10, 7),
     longitude           DECIMAL(10, 7),
