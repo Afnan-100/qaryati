@@ -1,5 +1,6 @@
 package ps.qaryati.village.application;
 
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -30,6 +31,7 @@ public class VillageService {
     private final VillageRepository villageRepository;
     private final VillageMapper villageMapper;
     private final AuditContext audit;
+    private final EntityManager entityManager;
 
     public Page<VillageResponse> list(VillageFilter filter, Pageable pageable) {
         return villageRepository.findAll(VillageSpecifications.withFilter(filter), pageable)
@@ -101,7 +103,7 @@ public class VillageService {
 
         VillageName name = villageMapper.toEntity(request);
         village.addName(name);
-        villageRepository.saveAndFlush(village);
+        entityManager.persist(name);
         log.info("Name added to village ID: {}", villageId);
         return villageMapper.toResponse(name);
     }
