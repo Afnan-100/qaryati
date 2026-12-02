@@ -19,3 +19,9 @@ For each operation document method, path, parameters, request and response schem
 - Successful creation returns 201 and the item ID, category, name, description, source ID and creation timestamp. Unauthenticated writes return 401, insufficient roles 403, invalid input 400, and unknown villages or sources 404.
 - The shared audit log records the actor, source, and created item. Source details are available at GET /api/v1/sources/{id}.
 - Non-test startup imports cited examples for Battir. The clinic record reflects the PCBS community profile and does not assert current operating status.
+
+Startup also loads cited sample details for the existing Nablus, Ramallah,
+Hebron, Bethlehem, and Jericho records. The PCBS population entries for 2017
+and 2020 are locality-level mid-year projections. The location entries copy
+existing project coordinates and identify them as such. Existing saved
+locations and historical overviews take precedence.
