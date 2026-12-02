@@ -36,7 +36,7 @@ public class DataSeeder implements CommandLineRunner {
         jdbc.execute((ConnectionCallback<Void>) connection -> {
             ScriptUtils.executeSqlScript(connection,
                     new org.springframework.core.io.support.EncodedResource(
-                            new ClassPathResource("data/battir-community.sql"), java.nio.charset.StandardCharsets.UTF_8));
+                            new ClassPathResource("seed/battir-community.sql"), java.nio.charset.StandardCharsets.UTF_8));
             return null;
         });
     }
