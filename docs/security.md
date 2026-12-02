@@ -2,7 +2,7 @@
 
 ## Running the backend
 
-Use Java 21 and Docker. Start PostgreSQL with `docker compose up -d` and run
+Use Java 21 and Docker. Start PostgreSQL with `docker compose up -d postgres` and run
 `./mvnw spring-boot:run` (Windows: `.\mvnw.cmd spring-boot:run`).
 Run the unit and PostgreSQL integration tests with `./mvnw -B verify`
 (Windows: `.\mvnw.cmd -B verify`). GitHub Actions runs the same Maven checks
