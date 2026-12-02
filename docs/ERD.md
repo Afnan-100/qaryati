@@ -10,8 +10,8 @@ erDiagram
  VILLAGE ||--o| LOCATION : describes
  VILLAGE ||--o{ HISTORICAL_EVENT : has
  VILLAGE ||--o{ LANDMARK : has
- VILLAGE ||--o{ ECONOMIC_ACTIVITY : has
- VILLAGE ||--o{ FACILITY : has
+ VILLAGE ||--o{ VILLAGE_COMMUNITY_ITEM : has
+ SOURCE o|--o{ VILLAGE_COMMUNITY_ITEM : documents
  VILLAGE ||--o{ AUDIT_RECORD : changes
 ```
 Population records represent a reference year, population value and source. Historical information should retain provenance. Avoid silently replacing conflicting records. Indexes must follow measured query patterns; verify foreign keys and uniqueness rules in the actual migrations.

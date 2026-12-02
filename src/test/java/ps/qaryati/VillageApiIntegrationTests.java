@@ -342,6 +342,45 @@ class VillageApiIntegrationTests {
     }
 
 
+    @Test
+    void storesCommunityItemsWithSourcesAndAudit() throws Exception {
+        authenticateEditors();
+        long village = createVillage("Community fixture");
+        long source = createSource("Community fixture source");
+        String path = "/api/v1/villages/" + village + "/community";
+        String payload = """
+                {"category":"AGRICULTURE","name":"Olives","sourceId":%d}
+                """.formatted(source);
+        assertEquals(401, request("POST", path, null, payload).statusCode());
+        assertEquals(403, request("POST", path, "viewer", payload).statusCode());
+        assertEquals(400, request("POST", path, "editor",
+                "{\"category\":\"AGRICULTURE\",\"name\":\" \"}").statusCode());
+        assertEquals(400, request("GET", path + "?category=UNKNOWN", null, null).statusCode());
+        assertEquals(404, request("POST", path, "editor",
+                payload.replace(Long.toString(source), "9223372036854775807")).statusCode());
+
+        var created = request("POST", path, "editor", payload);
+        assertEquals(201, created.statusCode(), created.body());
+        long item = json.readTree(created.body()).path("id").asLong();
+        assertTrue(item > 0);
+        assertEquals(201, request("POST", path, "editor",
+                "{\"category\":\"FACILITY\",\"name\":\"School\"}").statusCode());
+
+        var listed = request("GET", path + "?category=AGRICULTURE", null, null);
+        assertEquals(200, listed.statusCode(), listed.body());
+        var items = json.readTree(listed.body());
+        assertEquals(1, items.size());
+        assertEquals("Olives", items.get(0).path("name").asText());
+        assertEquals(source, items.get(0).path("sourceId").asLong());
+        assertEquals(2, json.readTree(request("GET", path, null, null).body()).size());
+        assertEquals(1L, jdbc.queryForObject("""
+                select count(*) from audit_event
+                where table_name = 'village_community_item' and record_id = ?
+                  and operation = 'INSERT' and actor = 'editor' and source_id = ?
+                """, Long.class, item, source));
+    }
+
+
     private void authenticateEditors() {
         when(decoder.decode("editor")).thenReturn(token("editor", "EDITOR"));
         when(decoder.decode("reviewer")).thenReturn(token("reviewer", "REVIEWER"));
