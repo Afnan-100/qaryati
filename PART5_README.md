@@ -13,17 +13,17 @@ From the existing project root, inspect compose.yaml, .env.example and pom.xml. 
 
 ```powershell
 Copy-Item .env.example .env
- docker compose up -d
+ docker compose up -d postgres
  .\mvnw.cmd spring-boot:run
 ```
 In a separate terminal install k6 (`winget install k6 --source winget`), reopen terminal, then:
 
 ```powershell
-k6 run --summary-export=read-before.json perf/k6/read-load-test.js
+k6 run --summary-export=read-before.json load-tests/read-load-test.js
 $env:ALLOW_WRITES='yes'
 $env:RUN_ID='baseline01'
 $env:AUTH_TOKEN=Read-Host 'Test bearer token'
-k6 run --summary-export=write-before.json perf/k6/write-load-test.js
+k6 run --summary-export=write-before.json load-tests/write-load-test.js
 Remove-Item Env:AUTH_TOKEN
 ```
 Use a disposable database only. For Basic authentication use BASIC_AUTH containing base64 username:password instead. Confirm request schema and paths; override WRITE_PAYLOAD with a JSON string containing __ID__ where unique values are required. Restore equivalent database state before repeating after optimization; use a new RUN_ID and export read-after.json/write-after.json. Do not commit secrets or sensitive output.

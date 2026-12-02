@@ -29,6 +29,30 @@ class PopulationReviewTests {
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
     @MockitoBean JwtDecoder decoder;
+    @MockitoBean ps.qaryati.geography.port.GeocodingPort geocoder;
+
+    @Test
+    void geocodingPersistsAndAuditsTheLocationAsTheEditor() throws Exception {
+        when(decoder.decode("editor")).thenReturn(token("editor", "EDITOR"));
+        when(geocoder.geocode("Sample")).thenReturn(java.util.Optional.of(
+                new ps.qaryati.geography.geocoding.GeocodingResult(
+                        new java.math.BigDecimal("31.50"), new java.math.BigDecimal("35.10"),
+                        "Sample", "Sample location", "test-provider")));
+        Long village = jdbc.queryForObject(
+                "insert into village (current_name_ar) values ('Geocoding village') returning id", Long.class);
+        String path = "/api/v1/villages/" + village + "/location";
+
+        assertEquals(401, request("POST", path + "/geocode?query=Sample", null, null).statusCode());
+        assertEquals(200, request("POST", path + "/geocode?query=Sample", "editor", null).statusCode());
+        var location = request("GET", path, null, null);
+        assertEquals(200, location.statusCode());
+        assertTrue(location.body().contains("test-provider"));
+        assertEquals(1L, jdbc.queryForObject("""
+                select count(*) from audit_event
+                where table_name = 'village_locations' and actor = 'editor'
+                  and operation = 'INSERT' and after_data->>'village_id' = ?
+                """, Long.class, village.toString()));
+    }
     private final HttpClient client = HttpClient.newHttpClient();
 
     @Test

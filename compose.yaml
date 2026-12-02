@@ -4,6 +4,25 @@
 # ===================================================================
 
 services:
+  app:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-qaryati}
+      DB_USER: ${DB_USER:-qaryati}
+      DB_PASSWORD: ${DB_PASSWORD:-qaryati}
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI:
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES:
+      GEOCODING_BASE_URL: ${GEOCODING_BASE_URL:-https://nominatim.openstreetmap.org}
+      GEOCODING_USER_AGENT: ${GEOCODING_USER_AGENT:-QaryatiCourseProject/1.0}
+    ports:
+      - "8080:8080"
+    networks:
+      - qaryati-network
+
   postgres:
     image: postgres:16-alpine
     container_name: qaryati-postgres
