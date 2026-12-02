@@ -101,7 +101,7 @@ public class VillageService {
 
         VillageName name = villageMapper.toEntity(request);
         village.addName(name);
-        villageRepository.save(village);
+        villageRepository.saveAndFlush(village);
         log.info("Name added to village ID: {}", villageId);
         return villageMapper.toResponse(name);
     }
