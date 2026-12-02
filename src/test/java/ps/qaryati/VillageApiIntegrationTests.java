@@ -13,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.json.JsonMapper;
@@ -32,6 +33,7 @@ class VillageApiIntegrationTests {
 
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
+    @Autowired TransactionTemplate transactions;
     @MockitoBean JwtDecoder decoder;
     @MockitoBean ps.qaryati.geography.port.GeocodingPort geocoder;
 
@@ -248,6 +250,97 @@ class VillageApiIntegrationTests {
         assertEquals("Public population source", json.readTree(lookup.body()).path("title").asText());
         assertEquals(404, request("GET", "/api/v1/sources/9223372036854775807", null, null).statusCode());
     }
+
+    @Test
+    void replacingVerifiedPopulationPreservesBothObservations() throws Exception {
+        authenticateEditors();
+        long village = createVillage("Population selection fixture");
+        long firstSource = createSource("First census");
+        long secondSource = createSource("Second census");
+        String path = "/api/v1/villages/" + village + "/population";
+
+        var first = request("POST", path, "editor",
+                "{\"population\":800,\"referenceYear\":2020,\"sourceId\":" + firstSource + "}");
+        var second = request("POST", path, "editor",
+                "{\"population\":850,\"referenceYear\":2020,\"sourceId\":" + secondSource + "}");
+        assertEquals(201, first.statusCode(), first.body());
+        assertEquals(201, second.statusCode(), second.body());
+        long firstId = json.readTree(first.body()).path("id").asLong();
+        long secondId = json.readTree(second.body()).path("id").asLong();
+        assertEquals(200, request("PUT", path + "/" + firstId + "/verification", "reviewer", null).statusCode());
+        var replacement = request("PUT", path + "/" + secondId + "/verification", "reviewer", null);
+        assertEquals(200, replacement.statusCode(), replacement.body());
+
+        assertEquals(List.of(800L, 850L), jdbc.queryForList("""
+                select population from population_record
+                where village_id = ? and reference_year = 2020 order by population
+                """, Long.class, village));
+        assertEquals(List.of(secondId), jdbc.queryForList("""
+                select id from population_record
+                where village_id = ? and reference_year = 2020 and verified
+                """, Long.class, village));
+    }
+
+    @Test
+    void refreshingLocationKeepsManuallyEnteredDetails() throws Exception {
+        authenticateEditors();
+        long village = createVillage("Location refresh fixture");
+        jdbc.update("""
+                insert into village_locations
+                    (village_id, latitude, longitude, governorate, nearby_places, elevation_m, area_km2)
+                values (?, 31.5, 35.1, 'Existing district', 'Nearby town', 720, 12.50)
+                """, village);
+        when(geocoder.geocode("Refresh")).thenReturn(Optional.of(
+                new ps.qaryati.geography.geocoding.GeocodingResult(
+                        new java.math.BigDecimal("31.75"), new java.math.BigDecimal("35.25"),
+                        null, "Updated location", "test-provider")));
+        String path = "/api/v1/villages/" + village + "/location";
+        var updated = request("POST", path + "/geocode?query=Refresh", "editor", null);
+        assertEquals(200, updated.statusCode(), updated.body());
+
+        var row = jdbc.queryForMap("""
+                select latitude, longitude, governorate, nearby_places, elevation_m, area_km2
+                from village_locations where village_id = ?
+                """, village);
+        assertEquals(0, new java.math.BigDecimal("31.75").compareTo((java.math.BigDecimal) row.get("latitude")));
+        assertEquals(0, new java.math.BigDecimal("35.25").compareTo((java.math.BigDecimal) row.get("longitude")));
+        assertEquals("Existing district", row.get("governorate"));
+        assertEquals("Nearby town", row.get("nearby_places"));
+        assertEquals(720, row.get("elevation_m"));
+        assertEquals(new java.math.BigDecimal("12.50"), row.get("area_km2"));
+        assertEquals(1L, jdbc.queryForObject("""
+                select count(*) from audit_event where table_name = 'village_locations'
+                and operation = 'UPDATE' and actor = 'editor' and after_data->>'village_id' = ?
+                """, Long.class, Long.toString(village)));
+    }
+
+    @Test
+    void failedTransactionRollsBackVillageUpdateAndAuditEvent() {
+        long village = createVillage("Before rollback");
+        var failure = new IllegalStateException("Failure after audit write");
+
+        assertSame(failure, assertThrows(IllegalStateException.class, () ->
+                transactions.executeWithoutResult(status -> {
+                    jdbc.update("update village set current_name_ar = ? where id = ?", "After rollback", village);
+                    assertEquals("After rollback", villageName(village));
+                    assertEquals(1L, villageUpdateCount(village));
+                    throw failure;
+                })));
+        assertEquals("Before rollback", villageName(village));
+        assertEquals(0L, villageUpdateCount(village));
+    }
+
+    private String villageName(long village) {
+        return jdbc.queryForObject("select current_name_ar from village where id = ?", String.class, village);
+    }
+
+    private long villageUpdateCount(long village) {
+        return jdbc.queryForObject("""
+                select count(*) from audit_event
+                where table_name = 'village' and record_id = ? and operation = 'UPDATE'
+                """, Long.class, village);
+    }
+
 
     private void authenticateEditors() {
         when(decoder.decode("editor")).thenReturn(token("editor", "EDITOR"));
