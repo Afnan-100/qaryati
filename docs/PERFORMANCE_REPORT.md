@@ -159,3 +159,23 @@ pagination. Both phases returned identical first-page IDs.
 With the indexes, the village branch used a bitmap index scan and the small
 alternate-name table was scanned separately. The indexed phase met the 500 ms
 p95 target. This result describes the selective search workload in this run.
+
+### Final authenticated write run
+
+Run `write-quiet-84c9741d` used the same final application image as the
+UNION search benchmark (`qaryati-union:local`). Ten virtual users ran for
+30 seconds against a disposable PostgreSQL database. Each request created a
+village using a signed EDITOR token from the benchmark issuer.
+
+| Metric | Final write run |
+|---|---:|
+| Mean HTTP latency | 57.15 ms |
+| p95 HTTP latency | 88.7 ms |
+| Maximum HTTP latency | 833.72 ms |
+| Requests per second | 9.43 |
+| Successful requests | 290 of 290 |
+| HTTP error rate | 0% |
+
+The run met the 800 ms p95 target. The maximum refers to the slowest
+individual request. The write benchmark uses a test issuer; the separate
+local Keycloak check exercises sign-in, role enforcement and logout.
