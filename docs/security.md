@@ -26,6 +26,19 @@ are denied. The temporary Basic Auth credentials were removed.
 | EDITOR | Create and update villages, add names and population records, register sources |
 | REVIEWER | Editor access plus village status changes, deletion, population review, and audit reads |
 
+Account creation, updates, deletion, and role assignment are performed in the
+identity provider by its administrators. Qaryati derives permissions from the
+signed roles claim in the access token. Role changes are reflected when the
+provider issues a new token. Log out through the provider and clear the access
+token from the client. An already-issued access token may remain usable until
+its expiry under stateless JWT validation.
+
+For end-to-end acceptance with the team's provider, verify successful and
+rejected sign-in, logout, role assignment by an administrator, rejection of
+role changes by an ordinary user, and rejection of an expired access token by a
+protected Qaryati endpoint. The Maven integration tests exercise API access
+with a mocked JWT decoder and cannot verify provider-side account operations.
+
 ## Population data
 
 1. Register a source with `POST /api/v1/sources` and a JSON body such as

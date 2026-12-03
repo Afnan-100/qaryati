@@ -17,3 +17,14 @@ Set `GEOCODING_BASE_URL` to change the Nominatim-compatible endpoint and
 three-second connection timeout and five-second read timeout, caches up to
 256 recent queries for an hour, and limits outbound starts to one per second
 per application instance. See ADR-002 for trade-offs.
+
+## Nearby villages
+
+`GET /api/v1/villages/{villageId}/location/nearby` returns village IDs, Arabic
+and English names, and straight-line distances in kilometers. Results exclude
+the origin and records without coordinates, and are sorted by distance then ID.
+Saved location coordinates take precedence over the village's coordinates.
+
+Use `radiusKm` (default 10, greater than 0 and at most 100) and `limit` (default
+20, from 1 to 100). An unknown village returns HTTP 404. Invalid bounds return
+HTTP 400. An existing village without coordinates returns an empty list.

@@ -3,6 +3,7 @@ package ps.qaryati.village.repository;
 import org.springframework.data.jpa.domain.Specification;
 import ps.qaryati.village.api.dto.VillageFilter;
 import ps.qaryati.village.domain.Village;
+import ps.qaryati.village.domain.VillageName;
 
 public class VillageSpecifications {
 
@@ -12,10 +13,16 @@ public class VillageSpecifications {
 
             if (filter.q() != null && !filter.q().isBlank()) {
                 String searchPattern = "%" + filter.q().toLowerCase() + "%";
+                var matchingNames = query.subquery(Long.class);
+                var name = matchingNames.from(VillageName.class);
+                matchingNames.select(name.get("village").get("id"))
+                        .where(cb.like(cb.lower(name.get("name")), searchPattern));
+
                 predicates.add(cb.or(
                         cb.like(cb.lower(root.get("currentNameAr")), searchPattern),
                         cb.like(cb.lower(root.get("currentNameEn")), searchPattern),
-                        cb.like(cb.lower(root.get("nameOrigin")), searchPattern)
+                        cb.like(cb.lower(root.get("nameOrigin")), searchPattern),
+                        root.get("id").in(matchingNames)
                 ));
             }
 
