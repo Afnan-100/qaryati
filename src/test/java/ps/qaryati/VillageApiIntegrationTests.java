@@ -8,6 +8,9 @@ import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -16,6 +19,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
+import ps.qaryati.shared.config.DataSeeder;
+import ps.qaryati.village.repository.VillageRepository;
 import tools.jackson.databind.json.JsonMapper;
 import org.springframework.security.oauth2.jwt.BadJwtException;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -34,6 +39,7 @@ class VillageApiIntegrationTests {
     @LocalServerPort int port;
     @Autowired JdbcTemplate jdbc;
     @Autowired TransactionTemplate transactions;
+    @Autowired VillageRepository villageRepository;
     @MockitoBean JwtDecoder decoder;
     @MockitoBean ps.qaryati.geography.port.GeocodingPort geocoder;
 
@@ -378,6 +384,75 @@ class VillageApiIntegrationTests {
                 where table_name = 'village_community_item' and record_id = ?
                   and operation = 'INSERT' and actor = 'editor' and source_id = ?
                 """, Long.class, item, source));
+    }
+
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", "/names", "/population", "/history", "/landmarks",
+            "/heritage", "/location", "/community"})
+    void missingVillageReadsReturnNotFound(String suffix) throws Exception {
+        var response = request("GET", "/api/v1/villages/9223372036854775807" + suffix, null, null);
+        assertEquals(404, response.statusCode(), response.body());
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+            "POST,/api/v1/villages",
+            "PUT,/api/v1/villages/1",
+            "DELETE,/api/v1/villages/1",
+            "POST,/api/v1/villages/1/names",
+            "DELETE,/api/v1/villages/1/names/1",
+            "POST,/api/v1/villages/1/population",
+            "PUT,/api/v1/villages/1/population/1/verification",
+            "POST,/api/v1/sources",
+            "POST,/api/v1/villages/1/location/geocode?query=Battir",
+            "PUT,/api/v1/villages/1/history",
+            "POST,/api/v1/villages/1/history/events",
+            "POST,/api/v1/villages/1/landmarks",
+            "POST,/api/v1/villages/1/heritage",
+            "POST,/api/v1/villages/1/community",
+            "GET,/api/v1/audit"
+    })
+    void protectedEndpointsRejectAnonymousAndViewer(String method, String path) throws Exception {
+        when(decoder.decode("viewer")).thenReturn(token("viewer", "VIEWER"));
+        assertEquals(401, request(method, path, null, null).statusCode(), method + " " + path);
+        assertEquals(403, request(method, path, "viewer", null).statusCode(), method + " " + path);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"Nablus,155545,164758", "Ramallah,38660,41246", "Hebron,199319,215571",
+            "Bethlehem,28343,30233", "Jericho,20726,21891"})
+    void startupSeedLoadsSourcedCityDetailsWithoutDuplicates(String city, long first, long second) {
+        transactions.executeWithoutResult(status -> {
+            status.setRollbackOnly();
+            long village = jdbc.queryForObject("""
+                    insert into village (current_name_ar, current_name_en, latitude, longitude)
+                    values (?, ?, 31.5, 35.1) returning id
+                    """, Long.class, city, city);
+            var seeder = new DataSeeder(villageRepository, jdbc);
+            seeder.run();
+            seeder.run();
+
+            assertEquals(List.of(first, second), jdbc.queryForList("""
+                    select p.population from population_record p join source s on s.id = p.source_id
+                    where p.village_id = ? and s.url like 'https://microdata.pcbs.gov.ps/%'
+                    order by p.reference_year
+                    """, Long.class, village));
+            for (String table : List.of("village_name", "village_locations", "village_history",
+                    "village_historical_event", "village_landmark", "village_heritage_item",
+                    "village_community_item")) {
+                assertEquals(1L, jdbc.queryForObject(
+                        "select count(*) from " + table + " where village_id = ?", Long.class, village), table);
+            }
+            assertEquals(1L, jdbc.queryForObject("""
+                    select count(*) from village_community_item i join source s on s.id = i.source_id
+                    where i.village_id = ? and s.url like 'https://%'
+                    """, Long.class, village));
+            assertEquals(6L, jdbc.queryForObject("""
+                    select count(*) from village_community_item i join village v on v.id = i.village_id
+                    join source s on s.id = i.source_id where v.current_name_en = 'Battir'
+                    """, Long.class));
+        });
     }
 
 
