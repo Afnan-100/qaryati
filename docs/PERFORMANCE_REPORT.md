@@ -139,3 +139,23 @@ alternate names. The village trigram indexes did not improve this workload
 in the measured run. The next experiment should compare a SQL UNION of the
 village and alternate-name matches, deduplicating village IDs before
 pagination and counting.
+
+### Measured UNION search
+
+Run `search-13f8d24c` tested the updated search on the same 200-match fixture.
+The query unions IDs from village text and alternate names before applying
+pagination. Both phases returned identical first-page IDs.
+
+| Metric | Without village trigram indexes | With village trigram indexes |
+|---|---:|---:|
+| Mean HTTP latency | 2.30 s | 21.03 ms |
+| p95 HTTP latency | 4.06 s | 37.63 ms |
+| Requests per second | 8.19 | 25.84 |
+| Successful requests | 500 | 1,558 |
+| HTTP error rate | 0% | 0% |
+| Page query execution | 192.027 ms | 4.515 ms |
+| Count query execution | 208.070 ms | 3.333 ms |
+
+With the indexes, the village branch used a bitmap index scan and the small
+alternate-name table was scanned separately. The indexed phase met the 500 ms
+p95 target. This result describes the selective search workload in this run.
