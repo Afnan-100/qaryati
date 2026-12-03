@@ -63,12 +63,18 @@ select 'Fixture ' || n,
        (case when n % 1000 = 0 then 'needlebench ' else 'Village ' end) || n,
        'Synthetic benchmark origin ' || n, 'PUBLISHED'
 from generate_series(1, 100000) as series(n);
+-- Add 100 alias-only matches, one for each non-overlapping fixture.
+insert into village_name (village_id, name, name_type, language)
+select id, 'needlebench alias ' || id, 'ALTERNATIVE', 'en'
+from village
+where (substring(current_name_ar from '^Fixture ([0-9]+)$')::integer % 1000) = 1;
+analyze village_name;
 analyze village;
 '@
     $path = '/api/v1/villages?q=needlebench&page=0&size=20&sort=id,desc'
-    $predicate = "lower(current_name_ar) like '%needlebench%' or lower(current_name_en) like '%needlebench%' or lower(name_origin) like '%needlebench%'"
+    $predicate = "lower(current_name_ar) like '%needlebench%' or lower(current_name_en) like '%needlebench%' or lower(name_origin) like '%needlebench%' or id in (select village_id from village_name where lower(name) like '%needlebench%')"
     $before = Invoke-RestMethod "$base$path"
-    if ($before.content.Count -ne 20) { throw 'Expected 20 search results.' }
+    if ($before.content.Count -ne 20 -or $before.totalElements -ne 200) { throw 'Expected 200 matches and 20 results on the first page.' }
     Measure-Search before
     Sql @'
 create extension if not exists pg_trgm;

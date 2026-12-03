@@ -103,3 +103,17 @@ The results apply to this selective workload. The run did not measure
 index storage or write overhead, and at measurement time the indexes were applied only to
 the disposable benchmark database.
 Deployment: V7 requires permission to create the pg_trgm extension and indexes on village. The measured workload did not quantify storage and write costs.
+
+### Repeating the search experiment with alternate names
+
+The updated script also inserts 100 alias-only matches and checks that the
+API reports 200 total matches. Its SQL plans include the alternate-name
+predicate. The measured results above are from the earlier three-field
+search and do not measure this workload.
+
+From the project directory in PowerShell, with Docker running:
+
+```powershell
+docker build --tag qaryati-expanded:local .
+.\load-tests\run-search-comparison.ps1 -Image qaryati-expanded:local
+```
