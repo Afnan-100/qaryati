@@ -69,3 +69,35 @@ Reviewers can read the latest 100 events at `GET /api/v1/audit`. Each event
 contains its timestamp, actor, record ID, operation, and available before/after
 snapshots as JSON strings. Background changes are attributed to `system`.
 Flyway does not invent history for records that predate the audit migration.
+
+## Local identity provider for acceptance testing
+
+Use the prepared Keycloak realm on a local development machine. In PowerShell
+from the project directory, choose a private bootstrap password when prompted:
+
+~~~powershell
+$env:QARYATI_IDENTITY_ADMIN_PASSWORD = (New-Object System.Net.NetworkCredential('', (Read-Host 'Local Keycloak admin password' -AsSecureString))).Password
+docker compose -f compose.identity.yaml up -d
+Remove-Item Env:QARYATI_IDENTITY_ADMIN_PASSWORD
+~~~
+
+Once the [discovery document](http://127.0.0.1:18089/realms/qaryati/.well-known/openid-configuration) loads, start the verified application JAR in another
+terminal with the existing local PostgreSQL demo schema:
+
+~~~powershell
+$env:SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI = 'http://127.0.0.1:18089/realms/qaryati'
+$env:SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES = 'qaryati-api'
+$env:DB_URL = 'jdbc:postgresql://127.0.0.1:5432/qaryati?currentSchema=seedcheck_f6103917'
+java -jar target/expanded/qaryati-0.0.1-SNAPSHOT.jar --spring.docker.compose.enabled=false --server.address=127.0.0.1 --server.port=18090
+~~~
+
+The database URL above is for the existing demo setup. Set it to your local
+development database URL if you use a different setup. In a third terminal run
+`powershell -NoProfile -File identity/check-local-identity.ps1` to check valid
+and invalid sign-in, role enforcement, logout, and refresh-token rejection.
+
+Use the [local Keycloak console](http://127.0.0.1:18089/admin/) as
+`qaryati-admin` and select the Qaryati realm to create, edit, or delete users and
+assign roles. The imported demo accounts and password grant are for loopback
+acceptance checks. For deployment use a production identity provider and
+authorization code with PKCE.
