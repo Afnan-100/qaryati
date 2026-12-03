@@ -20,6 +20,14 @@ public class VillageLocationController {
         return ResponseEntity.of(service.syncFromGeocoding(villageId, query));
     }
 
+    @GetMapping("/nearby")
+    public java.util.List<VillageLocationService.NearbyVillage> getNearby(
+            @PathVariable Long villageId,
+            @RequestParam(defaultValue = "10") double radiusKm,
+            @RequestParam(defaultValue = "20") int limit) {
+        return service.findNearby(villageId, radiusKm, limit);
+    }
+
     @GetMapping
     public ResponseEntity<VillageLocation> getLocation(@PathVariable Long villageId) {
         return ResponseEntity.of(service.getByVillageId(villageId));

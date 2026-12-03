@@ -38,4 +38,33 @@ class NominatimGeocodingClientTests {
                 assertThrows(ResponseStatusException.class, () -> client.geocode("Sample")).getStatusCode());
         server.verify();
     }
+
+    @Test
+    void translatesProviderTimeoutWithoutRetrying() {
+        server.expect(requestTo("https://example.org/search?q=Sample&format=jsonv2&addressdetails=1&limit=1"))
+                .andRespond(withException(new java.net.SocketTimeoutException("Read timed out")));
+        assertEquals(HttpStatus.BAD_GATEWAY,
+                assertThrows(ResponseStatusException.class, () -> client.geocode("Sample")).getStatusCode());
+        server.verify();
+    }
+
+    @Test
+    void translatesProviderRateLimitWithoutRetrying() {
+        server.expect(requestTo("https://example.org/search?q=Sample&format=jsonv2&addressdetails=1&limit=1"))
+                .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
+        assertEquals(HttpStatus.BAD_GATEWAY,
+                assertThrows(ResponseStatusException.class, () -> client.geocode("Sample")).getStatusCode());
+        server.verify();
+    }
+
+    @Test
+    void rejectsCoordinatesOutsideValidRanges() {
+        server.expect(requestTo("https://example.org/search?q=Sample&format=jsonv2&addressdetails=1&limit=1"))
+                .andRespond(withSuccess("""
+                        [{"lat":"91","lon":"35.10"}]
+                        """, MediaType.APPLICATION_JSON));
+        assertEquals(HttpStatus.BAD_GATEWAY,
+                assertThrows(ResponseStatusException.class, () -> client.geocode("Sample")).getStatusCode());
+        server.verify();
+    }
 }

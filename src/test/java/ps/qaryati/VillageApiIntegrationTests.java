@@ -456,6 +456,76 @@ class VillageApiIntegrationTests {
     }
 
 
+    @Test
+    void searchesArabicEnglishAndAlternativeNamesWithoutDuplicateVillages() throws Exception {
+        long id = createVillage("قرية الاختبار للبحث");
+        jdbc.update("update village set current_name_en = ? where id = ?", "SearchFixtureEnglish", id);
+        jdbc.update("""
+                insert into village_name (village_id, name, name_type, language)
+                values (?, 'SearchFixtureAlias', 'ALTERNATIVE', 'en'),
+                       (?, 'SearchFixtureAlias older', 'FORMER', 'en')
+                """, id, id);
+
+        for (String term : List.of("الاختبار للبحث", "searchfixtureenglish", "searchfixturealias")) {
+            var response = request("GET", "/api/v1/villages?q=" +
+                    java.net.URLEncoder.encode(term, java.nio.charset.StandardCharsets.UTF_8), null, null);
+            assertEquals(200, response.statusCode(), response.body());
+            var page = json.readTree(response.body());
+            assertEquals(1, page.path("totalElements").asInt());
+            assertEquals(id, page.path("content").get(0).path("id").asLong());
+        }
+    }
+
+    @Test
+    void filtersSortsAndPaginatesVillages() throws Exception {
+        long first = createVillage("Pagination fixture A");
+        long second = createVillage("Pagination fixture B");
+        jdbc.update("update village set governorate = ? where id in (?, ?)", "PaginationFixture", first, second);
+        String path = "/api/v1/villages?governorate=PaginationFixture&size=1";
+
+        assertVillagePage(path + "&sort=id,asc&page=0", first);
+        assertVillagePage(path + "&sort=id,asc&page=1", second);
+        assertVillagePage(path + "&sort=id,desc&page=0", second);
+
+        var empty = request("GET", path + "&q=termThatDoesNotExist", null, null);
+        assertEquals(200, empty.statusCode(), empty.body());
+        assertEquals(0, json.readTree(empty.body()).path("totalElements").asInt());
+    }
+
+    private void assertVillagePage(String path, long expectedId) throws Exception {
+        var response = request("GET", path, null, null);
+        assertEquals(200, response.statusCode(), response.body());
+        var page = json.readTree(response.body());
+        assertEquals(2, page.path("totalElements").asInt());
+        assertEquals(1, page.path("content").size());
+        assertEquals(expectedId, page.path("content").get(0).path("id").asLong());
+    }
+
+    @Test
+    void returnsNearbyVillagesInDistanceOrderAndHonorsRadiusAndLimit() throws Exception {
+        long origin = createVillage("Nearby origin");
+        long first = createVillage("Nearby first");
+        long second = createVillage("Nearby second");
+        long far = createVillage("Nearby outside radius");
+        jdbc.update("update village set latitude = 0, longitude = 0 where id = ?", origin);
+        jdbc.update("update village set latitude = 0, longitude = 0.01 where id = ?", first);
+        jdbc.update("update village set latitude = 0, longitude = 0.02 where id = ?", second);
+        jdbc.update("update village set latitude = 0, longitude = 2 where id = ?", far);
+        String path = "/api/v1/villages/" + origin + "/location/nearby";
+
+        var response = request("GET", path + "?radiusKm=5", null, null);
+        assertEquals(200, response.statusCode(), response.body());
+        var results = json.readTree(response.body());
+        assertEquals(2, results.size());
+        assertEquals(first, results.get(0).path("id").asLong());
+        assertEquals(second, results.get(1).path("id").asLong());
+        assertEquals(1.112, results.get(0).path("distanceKm").asDouble(), 0.01);
+        assertEquals(1, json.readTree(request("GET", path + "?limit=1", null, null).body()).size());
+        assertEquals(400, request("GET", path + "?radiusKm=0", null, null).statusCode());
+        assertEquals(404, request("GET", "/api/v1/villages/9223372036854775807/location/nearby",
+                null, null).statusCode());
+    }
+
     private void authenticateEditors() {
         when(decoder.decode("editor")).thenReturn(token("editor", "EDITOR"));
         when(decoder.decode("reviewer")).thenReturn(token("reviewer", "REVIEWER"));
