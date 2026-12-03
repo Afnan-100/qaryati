@@ -117,3 +117,25 @@ From the project directory in PowerShell, with Docker running:
 docker build --tag qaryati-expanded:local .
 .\load-tests\run-search-comparison.ps1 -Image qaryati-expanded:local
 ```
+
+#### Measured alternate-name results
+
+Run `search-f97b82aa` used the same application image, the same 200 matching
+villages, and a one-minute profile reaching 50 virtual users in both phases.
+The benchmark verified matching first-page IDs.
+
+| Metric | Without village trigram indexes | With village trigram indexes |
+|---|---:|---:|
+| Mean HTTP latency | 1.54 s | 1.57 s |
+| p95 HTTP latency | 2.92 s | 3.27 s |
+| Requests per second | 10.66 | 10.62 |
+| Successful requests | 643 | 642 |
+| HTTP error rate | 0% | 0% |
+| Count query execution | 136.623 ms | 143.396 ms |
+
+Both phases missed the 500 ms p95 target. PostgreSQL used a parallel
+sequential scan for the count in both phases, with a hashed subplan for
+alternate names. The village trigram indexes did not improve this workload
+in the measured run. The next experiment should compare a SQL UNION of the
+village and alternate-name matches, deduplicating village IDs before
+pagination and counting.
