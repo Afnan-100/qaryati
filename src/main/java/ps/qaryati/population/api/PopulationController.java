@@ -22,6 +22,11 @@ public class PopulationController {
         return populationService.getHistory(villageId);
     }
 
+    @PutMapping("/{recordId}/verification")
+    public PopulationRecordResponse verify(@PathVariable Long villageId, @PathVariable Long recordId) {
+        return populationService.verify(villageId, recordId);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public PopulationRecordResponse addRecord(

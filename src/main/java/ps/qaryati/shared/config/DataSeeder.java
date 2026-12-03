@@ -5,6 +5,11 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.core.ConnectionCallback;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.init.ScriptUtils;
+import org.springframework.transaction.annotation.Transactional;
 import ps.qaryati.village.domain.Village;
 import ps.qaryati.village.domain.VillageStatus;
 import ps.qaryati.village.repository.VillageRepository;
@@ -13,7 +18,7 @@ import java.math.BigDecimal;
 
 /**
  * Seeds the database with sample villages on startup.
- * Only runs if the village table is empty.
+ * Adds the base locations to an empty database and fills unmatched sample details.
  */
 @Component
 @RequiredArgsConstructor
@@ -22,9 +27,27 @@ import java.math.BigDecimal;
 public class DataSeeder implements CommandLineRunner {
 
     private final VillageRepository villageRepository;
+    private final JdbcTemplate jdbc;
 
     @Override
+    @Transactional
     public void run(String... args) {
+        jdbc.execute("SELECT pg_advisory_xact_lock(81049321)");
+        seedSampleVillages();
+        importSeed("seed/battir-community.sql");
+        importSeed("seed/city-details.sql");
+    }
+
+    private void importSeed(String path) {
+        jdbc.execute((ConnectionCallback<Void>) connection -> {
+            ScriptUtils.executeSqlScript(connection,
+                    new org.springframework.core.io.support.EncodedResource(
+                            new ClassPathResource(path), java.nio.charset.StandardCharsets.UTF_8));
+            return null;
+        });
+    }
+
+    private void seedSampleVillages() {
         if (villageRepository.count() > 0) {
             log.info("Data seeding skipped ({} villages already exist)", villageRepository.count());
             return;

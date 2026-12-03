@@ -10,6 +10,9 @@ public record PopulationRecordResponse(
         String sourceTitle,
         String notes,
         Boolean verified,
-        Instant createdAt
+        Instant createdAt,
+        String sourceUrl,
+        boolean missingSource,
+        boolean conflictingValues
 ) {
 }

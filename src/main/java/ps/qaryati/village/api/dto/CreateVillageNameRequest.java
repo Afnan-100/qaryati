@@ -17,6 +17,7 @@ public record CreateVillageNameRequest(
         @Size(max = 10, message = "Language must not exceed 10 characters")
         String language,
 
-        String notes
+        String notes,
+        Long sourceId
 ) {
 }

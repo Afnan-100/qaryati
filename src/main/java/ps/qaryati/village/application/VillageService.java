@@ -1,10 +1,14 @@
 package ps.qaryati.village.application;
 
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 import ps.qaryati.shared.exception.ResourceNotFoundException;
 import ps.qaryati.village.api.VillageMapper;
@@ -13,6 +17,8 @@ import ps.qaryati.village.domain.Village;
 import ps.qaryati.village.domain.VillageName;
 import ps.qaryati.village.repository.VillageRepository;
 import ps.qaryati.village.repository.VillageSpecifications;
+
+import ps.qaryati.shared.config.AuditContext;
 
 import java.util.List;
 
@@ -24,6 +30,8 @@ public class VillageService {
 
     private final VillageRepository villageRepository;
     private final VillageMapper villageMapper;
+    private final AuditContext audit;
+    private final EntityManager entityManager;
 
     public Page<VillageResponse> list(VillageFilter filter, Pageable pageable) {
         return villageRepository.findAll(VillageSpecifications.withFilter(filter), pageable)
@@ -38,6 +46,8 @@ public class VillageService {
 
     @Transactional
     public VillageResponse create(CreateVillageRequest request) {
+        audit.bindActor();
+        audit.bindCitation(request.sourceId());
         Village village = villageMapper.toEntity(request);
         Village saved = villageRepository.save(village);
         log.info("Village created with ID: {}", saved.getId());
@@ -46,9 +56,18 @@ public class VillageService {
 
     @Transactional
     public VillageResponse update(Long id, UpdateVillageRequest request) {
+        audit.bindActor();
+        audit.bindCitation(request.sourceId());
         Village village = villageRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Village", id));
         
+        if (request.status() != null && request.status() != village.getStatus()) {
+            var authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication == null || authentication.getAuthorities().stream()
+                    .noneMatch(authority -> authority.getAuthority().equals("ROLE_REVIEWER"))) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Changing village status requires a reviewer");
+            }
+        }
         villageMapper.updateEntity(request, village);
         Village updated = villageRepository.save(village);
         log.info("Village updated with ID: {}", updated.getId());
@@ -57,6 +76,7 @@ public class VillageService {
 
     @Transactional
     public void delete(Long id) {
+        audit.bindActor();
         if (!villageRepository.existsById(id)) {
             throw new ResourceNotFoundException("Village", id);
         }
@@ -76,18 +96,21 @@ public class VillageService {
 
     @Transactional
     public VillageNameResponse addName(Long villageId, CreateVillageNameRequest request) {
+        audit.bindActor();
+        audit.bindCitation(request.sourceId());
         Village village = villageRepository.findById(villageId)
                 .orElseThrow(() -> new ResourceNotFoundException("Village", villageId));
 
         VillageName name = villageMapper.toEntity(request);
         village.addName(name);
-        villageRepository.save(village);
+        entityManager.persist(name);
         log.info("Name added to village ID: {}", villageId);
         return villageMapper.toResponse(name);
     }
 
     @Transactional
     public void removeName(Long villageId, Long nameId) {
+        audit.bindActor();
         Village village = villageRepository.findById(villageId)
                 .orElseThrow(() -> new ResourceNotFoundException("Village", villageId));
 

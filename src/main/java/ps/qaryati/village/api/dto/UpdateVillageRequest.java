@@ -34,6 +34,7 @@ public record UpdateVillageRequest(
 
         Double area,
 
-        VillageStatus status
+        VillageStatus status,
+        Long sourceId
 ) {
 }

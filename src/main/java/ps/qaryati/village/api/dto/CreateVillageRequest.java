@@ -33,6 +33,7 @@ public record CreateVillageRequest(
 
         Double elevation,
 
-        Double area
+        Double area,
+        Long sourceId
 ) {
 }
