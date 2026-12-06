@@ -24,7 +24,7 @@
 - [Architecture](docs/architecture.md) (coming soon)
 - [Database Schema](docs/database.md) (coming soon)
 - [API Conventions](docs/api-conventions.md) (coming soon)
-- [Security](docs/security.md) (coming soon)
+- [Security, provenance, and audit](docs/security.md)
 - [ADRs](docs/adr/) (coming soon)
 
 ## Getting Started
