@@ -1,0 +1,53 @@
+# ===================================================================
+# Qaryati - Docker Compose Configuration
+# For local development
+# ===================================================================
+
+services:
+  app:
+    build: .
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-qaryati}
+      DB_USER: ${DB_USER:-qaryati}
+      DB_PASSWORD: ${DB_PASSWORD:-qaryati}
+      SPRING_DOCKER_COMPOSE_ENABLED: "false"
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI:
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_AUDIENCES:
+      GEOCODING_BASE_URL: ${GEOCODING_BASE_URL:-https://nominatim.openstreetmap.org}
+      GEOCODING_USER_AGENT: ${GEOCODING_USER_AGENT:-QaryatiCourseProject/1.0}
+    ports:
+      - "8080:8080"
+    networks:
+      - qaryati-network
+
+  postgres:
+    image: postgres:16-alpine
+    container_name: qaryati-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-qaryati}
+      POSTGRES_USER: ${DB_USER:-qaryati}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-qaryati}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-qaryati} -d ${DB_NAME:-qaryati}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - qaryati-network
+
+volumes:
+  postgres-data:
+    driver: local
+
+networks:
+  qaryati-network:
+    driver: bridge

@@ -1,0 +1,107 @@
+{
+  "realm": "qaryati",
+  "enabled": true,
+  "registrationAllowed": false,
+  "accessTokenLifespan": 120,
+  "roles": {
+    "realm": [
+      {
+        "name": "VIEWER"
+      },
+      {
+        "name": "EDITOR"
+      },
+      {
+        "name": "REVIEWER"
+      }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "qaryati-local-check",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "Qaryati roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "Qaryati audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "qaryati-api",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "demo-viewer",
+      "firstName": "Demo",
+      "lastName": "VIEWER",
+      "email": "demo-viewer@example.test",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": [
+        "VIEWER"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Local-viewer-2026!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "demo-editor",
+      "firstName": "Demo",
+      "lastName": "EDITOR",
+      "email": "demo-editor@example.test",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": [
+        "EDITOR"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Local-editor-2026!",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "demo-reviewer",
+      "firstName": "Demo",
+      "lastName": "REVIEWER",
+      "email": "demo-reviewer@example.test",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": [
+        "REVIEWER"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "Local-reviewer-2026!",
+          "temporary": false
+        }
+      ]
+    }
+  ]
+}
