@@ -179,3 +179,42 @@ village using a signed EDITOR token from the benchmark issuer.
 The run met the 800 ms p95 target. The maximum refers to the slowest
 individual request. The write benchmark uses a test issuer; the separate
 local Keycloak check exercises sign-in, role enforcement and logout.
+<<<<<<< HEAD
+
+---
+
+### Additional verification run (2026-12-06)
+
+A fresh verification run confirmed the trigram-index optimization on the
+final submitted image (`qaryati-final-submission-app:latest`) using the
+same `run-search-comparison.ps1` script with 100,000 synthetic villages.
+
+Run identifiers: `search-ad4fc610` (before), `search-ae2598d2` (after).
+
+| Metric | Without trigram indexes | With trigram indexes |
+|---|---:|---:|
+| Mean HTTP latency | 1.09 s | 14.30 ms |
+| p95 HTTP latency | 2.06 s | 24.73 ms |
+| Requests per second | 12.77 | 25.70 |
+| Successful requests | 773 | 1,566 |
+| HTTP error rate | 0% | 0% |
+| Page query execution | 66.993 ms | 1.657 ms |
+| Count query execution | 77.843 ms | 1.842 ms |
+
+The first-page IDs matched before and after indexing. The unindexed phase
+used a sequential scan on `village` and discarded 99,904 rows; the indexed
+phase used a `BitmapOr` over the three GIN trigram indexes.
+
+HTTP p95 fell from 2.06 s to 24.73 ms (≈83× faster), and throughput
+increased by ≈2× in this run. The 500 ms p95 target passed only after
+indexing. This run is consistent with the earlier `search-b509524e` result
+and confirms the optimization on the submitted image.
+
+**Evidence-based optimization summary:**
+- **Observed limitation:** p95 = 2.06 s (failed 500 ms target)
+- **Root cause:** `Seq Scan` on 100,000-row `village` table due to `LIKE '%needlebench%'` without a trigram index
+- **Optimization:** `CREATE EXTENSION pg_trgm; CREATE INDEX ... USING gin (lower(...) gin_trgm_ops)` on `current_name_ar`, `current_name_en`, `name_origin`
+- **Before/after:** p95 2.06 s → 24.73 ms; throughput 12.77 → 25.70 req/s
+- **Trade-off:** GIN indexes add storage and minor write overhead; acceptable for read-heavy search
+=======
+>>>>>>> 5ed45c0028977c98192aff36272397ae10b52542
